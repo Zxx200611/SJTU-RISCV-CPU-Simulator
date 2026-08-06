@@ -11,15 +11,17 @@ using u32=uint32_t;
 using u16=uint16_t;
 using u8=uint8_t;
 using i32=int32_t;
+using i64=int64_t;
 
 constexpr int kRegSize=32;
 constexpr int kRsSize=32;
-constexpr int kRobSize=8;
-constexpr int kLsbSize=8;
+constexpr int kRobSize=16;
+constexpr int kLsbSize=16;
 constexpr int kIqSize=16;
 constexpr size_t kDataMemoryLatency=3;
-constexpr uint64_t kMaxCycles=100000000;
+constexpr uint64_t kMaxCycles=1000000000;
 constexpr u32 kHaltInstruction=0x0ff00513u;
+constexpr i64 kNoTag=-1;
 
 enum class OpClass: u8 {Invalid,IntAlu,Load,Store,Branch,Jump,Lui,Auipc,Halt};
 enum class AluOp: u8 {Add,Sub,Sll,Slt,Sltu,Xor,Srl,Sra,Or,And,Neq,Sge,Sgeu};

@@ -25,7 +25,7 @@ inline u32 extractInterval(u32 value,size_t l,size_t r)
 inline u32 signExtend(u32 value,size_t bit_width)
 {
     assert(bit_width>0&&bit_width<=32&&"signExtend: Invalid width");
-
+    if(bit_width==32) return value;
     if(value&(1u<<(bit_width-1))) value|=(~0u<<bit_width);
     return value;
 }

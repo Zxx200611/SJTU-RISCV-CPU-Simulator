@@ -12,10 +12,10 @@ private:
     struct RSNode
     {
         Register<DecodedInstruction> di;
-        Register<i32> rob_tag;
+        Register<i64> rob_tag;
         Register<bool> busy;
         Register<u32> vj,vk;
-        Register<i32> qj,qk;
+        Register<i64> qj,qk;
         inline void tick()
         {
             di.tick(),rob_tag.tick(),busy.tick();
@@ -28,8 +28,8 @@ private:
 public:
     void init();
     bool full() const;
-    void insert(const DecodedInstruction&,i32);
-    void update(i32,u32);
+    void insert(const DecodedInstruction&,i64);
+    void update(i64,u32);
     void run();
     void tick();
     void setFlush();
@@ -68,7 +68,7 @@ inline bool ReservationStation::full() const
     }
     return true;
 }
-inline void ReservationStation::insert(const DecodedInstruction &di,i32 tag)
+inline void ReservationStation::insert(const DecodedInstruction &di,i64 tag)
 {
     int p=-1;
     for(int i=0;i<kRsSize;i++) 
@@ -103,7 +103,7 @@ inline void ReservationStation::insert(const DecodedInstruction &di,i32 tag)
         else t[p].qj=ARF.readTag(di.rs1);
     }
 }
-inline void ReservationStation::update(i32 tag,u32 value)
+inline void ReservationStation::update(i64 tag,u32 value)
 {
     for(int i=0;i<kRsSize;i++) if(t[i].busy||t[i].busy.getNext())
     {
@@ -121,7 +121,7 @@ inline void ReservationStation::run()
 
     for(int i=0;i<kRsSize;i++)
     {
-        if(!t[i].busy||t[i].qj!=-1||t[i].qk!=-1) continue;
+        if(!t[i].busy||t[i].qj.getVal()!=-1||t[i].qk.getVal()!=-1) continue;
 
         DecodedInstruction di=t[i].di;
         u32 tag=static_cast<u32>(t[i].rob_tag),result=0;

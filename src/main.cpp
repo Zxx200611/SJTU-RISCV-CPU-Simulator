@@ -46,7 +46,6 @@ int main()
         RoB.tick();
         ARF.tick();
         PC.tick();
-        // std::cerr << "cycle=" << cycle << " pc=" << std::hex << PC.get() << std::dec << '\n';
     }
 
     if(!RoB.isHalt()) return 1;

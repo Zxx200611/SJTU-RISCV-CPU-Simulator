@@ -35,7 +35,8 @@ public:
         u32 res=0,w=1;
         for(size_t i=0;i<width_byte;i++)
         {
-            res+=w*data[pos+i];
+            auto it=data.find(pos+i);
+            if(it!=data.end()) res+=w*it->second;
             w<<=8;
         }
         return res;

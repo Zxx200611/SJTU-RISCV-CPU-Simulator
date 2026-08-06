@@ -78,7 +78,6 @@ inline void InstructionQueue::run()
         u32 pc=PC.get();
         u32 raw=IM.fetchInstruction();
         DecodedInstruction di=decoder.decode(raw,pc);
-
         bool taken=false;
         u32 next=pc+4;
         if(di.op_class==OpClass::Jump&&di.branch_op==BranchOp::Jal) taken=true,next=pc+di.imm;
@@ -87,16 +86,13 @@ inline void InstructionQueue::run()
             taken=BP.predict();
             if(taken) next=pc+di.imm;
         }
-
         q[tail].busy=1;
         q[tail].raw=raw,q[tail].pc=pc,q[tail].predicted_taken=taken;
         q[tail].predicted_next=next;
         tail=(tail+1)%kIqSize;
-
         PC.set(next);
     }
     if(!q[head].busy||RS.full()||RoB.full()) return;
-
     DecodedInstruction di=decoder.decode(q[head].raw,q[head].pc);
     if(di.op_class==OpClass::Invalid){q[head].busy=0;head=(head+1)%kIqSize;return;}
 
@@ -126,7 +122,7 @@ inline void InstructionQueue::run()
     if(di.op_class==OpClass::Lui) RoB.update(tag,di.imm);
     else if(di.op_class==OpClass::Auipc) RoB.update(tag,di.pc+di.imm);
     else if(di.op_class==OpClass::Jump&&di.branch_op==BranchOp::Jal) RoB.update(tag,di.pc+4);
-    else if(di.op_class!=OpClass::Halt) RS.insert(di,static_cast<i32>(tag));
+    else if(di.op_class!=OpClass::Halt) RS.insert(di,static_cast<i64>(tag));
 
     q[head].busy=0;head=(head+1)%kIqSize;
 }

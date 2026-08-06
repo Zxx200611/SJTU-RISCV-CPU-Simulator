@@ -23,7 +23,7 @@ private:
     struct RoBNode
     {
         Register<bool> busy,ready,predicted_taken,actual_taken;
-        Register<u32> tag,pc,rd,value,address,lsb_entry,predicted_next,target;
+    Register<u32> tag,pc,rd,value,address,lsb_entry,predicted_next,target;
         Register<MemWidthByte> width;
         Register<RobType> type;
 
@@ -39,8 +39,8 @@ private:
     Register<bool> need_flush,halted;
     u32 generation[kRobSize]{};
 
-    int slot(u32 tag) const {return static_cast<int>(tag&0xffu);}
-    u32 makeTag(int index) const {return (generation[index]<<8u)|static_cast<u32>(index);}
+    int slot(u32 tag) const {return static_cast<int>(tag%kRobSize);}
+    u32 makeTag(int index) const {return generation[index]*kRobSize+static_cast<u32>(index);}
     bool alive(u32 tag) const
     {
         int i=slot(tag);
@@ -99,7 +99,7 @@ inline u32 ReorderBuffer::push(RobType type,u32 rd,u32 pc,u32 predicted_next,
     q[i].value=0,q[i].address=0,q[i].lsb_entry=lsb_entry;
     q[i].predicted_next=predicted_next,q[i].predicted_taken=predicted_taken;
     q[i].target=target,q[i].width=width,q[i].ready=(type==RobType::Halt),q[i].busy=1;
-    if(type==RobType::Reg||type==RobType::Jalr) ARF.writeTag(rd,static_cast<i32>(tag));
+    if(type==RobType::Reg||type==RobType::Jalr) ARF.writeTag(rd,static_cast<i64>(tag));
     tail=(tail+1)%kRobSize;
     return tag;
 }
@@ -110,7 +110,7 @@ inline void ReorderBuffer::update(u32 tag,u32 value)
 
     int i=slot(tag);
     q[i].value=value,q[i].ready=1;
-    RS.update(static_cast<i32>(tag),value);
+    RS.update(static_cast<i64>(tag),value);
 }
 inline void ReorderBuffer::updateStore(u32 tag,u32 address,u32 value)
 {
@@ -141,8 +141,8 @@ inline void ReorderBuffer::commit()
     switch(q[i].type)
     {
         case RobType::Reg: 
-            ARF.writeReg(q[i].rd,q[i].value,static_cast<i32>(tag));
-            RS.update(static_cast<i32>(tag),q[i].value);
+            ARF.writeReg(q[i].rd,q[i].value,static_cast<i64>(tag));
+            RS.update(static_cast<i64>(tag),q[i].value);
             break;
         case RobType::Store:
             if(!LSB.is_head(q[i].lsb_entry)) return;
@@ -157,8 +157,8 @@ inline void ReorderBuffer::commit()
             break;
         }
         case RobType::Jalr:
-            ARF.writeReg(q[i].rd,q[i].pc+4,static_cast<i32>(tag));
-            RS.update(static_cast<i32>(tag),q[i].pc+4);
+            ARF.writeReg(q[i].rd,q[i].pc+4,static_cast<i64>(tag));
+            RS.update(static_cast<i64>(tag),q[i].pc+4);
             flush=true,recovery=q[i].value;
             break;
         case RobType::Halt:
