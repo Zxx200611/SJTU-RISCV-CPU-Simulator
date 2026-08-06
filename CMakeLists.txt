@@ -6,18 +6,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(riscv_cpu_simulator
+add_executable(code
     src/main.cpp
 )
 
-target_include_directories(riscv_cpu_simulator
+target_include_directories(code
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 if(MSVC)
-    target_compile_options(riscv_cpu_simulator PRIVATE /W4)
+    target_compile_options(code PRIVATE /W4)
 else()
-    target_compile_options(riscv_cpu_simulator PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(code PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
