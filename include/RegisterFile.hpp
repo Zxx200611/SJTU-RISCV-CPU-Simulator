@@ -37,11 +37,16 @@ public:
             t[i].busy=0;
             t[i].tag=-1;
         }
+        tick();
+        t[0].value.setVal(0);
+        t[0].value.setNext(0);
     }
     inline void tick()
     {
         need_flush.tick();
         for(int i=0;i<kRegSize;i++) t[i].tick();
+        t[0].value.setVal(0);
+        t[0].value.setNext(0);
     }
     inline void writeTag(u32 index,i32 rob_tag)
     {

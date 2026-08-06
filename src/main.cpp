@@ -16,7 +16,7 @@ int main()
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
 
-    MemoryInner memory;
+    static MemoryInner memory;
     memory.init();
     IM.link(memory);
     DM.link(memory);

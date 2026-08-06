@@ -98,7 +98,7 @@ inline void InstructionQueue::run()
     if(!q[head].busy||RS.full()||RoB.full()) return;
 
     DecodedInstruction di=decoder.decode(q[head].raw,q[head].pc);
-    if(di.op_class==OpClass::Invalid) return;
+    if(di.op_class==OpClass::Invalid){q[head].busy=0;head=(head+1)%kIqSize;return;}
 
     u32 predicted_next=q[head].predicted_next;
     bool predicted_taken=q[head].predicted_taken;
