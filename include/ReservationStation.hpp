@@ -14,11 +14,13 @@ private:
         Register<DecodedInstruction> di;
         Register<i64> rob_tag;
         Register<bool> busy;
+        Register<u32> mem_count;
         Register<u32> vj,vk;
         Register<i64> qj,qk;
         inline void tick()
         {
             di.tick(),rob_tag.tick(),busy.tick();
+            mem_count.tick();
             vj.tick(),vk.tick(),qj.tick(),qk.tick();
         }
     };
@@ -57,6 +59,7 @@ inline void ReservationStation::init()
         t[i].vj=0,t[i].vk=0;
         t[i].qj=-1,t[i].qk=-1;
         t[i].rob_tag=-1;
+        t[i].mem_count=0;
     }
     tick();
 }
@@ -81,7 +84,7 @@ inline void ReservationStation::insert(const DecodedInstruction &di,i64 tag)
     }
     if(p==-1) return;
 
-    t[p].di=di,t[p].rob_tag=tag,t[p].busy=1,t[p].qj=-1,t[p].qk=-1;
+    t[p].di=di,t[p].rob_tag=tag,t[p].busy=1,t[p].mem_count=0,t[p].qj=-1,t[p].qk=-1;
     if(di.op_class==OpClass::Store)
     {
         if(ARF.readable(di.rs2,tag)) t[p].vj=ARF.readReg(di.rs2);
@@ -175,12 +178,20 @@ inline void ReservationStation::run()
         {
             if(di.data_type==DataType::RegImm)
             {
+                // Start the three-pass latency only once this load reaches the LSB head.
+                if(!LSB.is_head(RoB.getLsb(tag))) continue;
                 t[i].vj=ALU.calc(AluOp::Add,t[i].vj,di.imm);
                 di.data_type=DataType::Imm;
                 t[i].di=di;
+                t[i].mem_count=1;
             }
             else if(LSB.is_head(RoB.getLsb(tag)))
             {
+                if(t[i].mem_count+1<kDataMemoryLatency)
+                {
+                    t[i].mem_count=t[i].mem_count+1;
+                    continue;
+                }
                 result=DM.load(t[i].vj,static_cast<size_t>(di.width_byte));
                 if(di.sign) result=signExtend(result,static_cast<size_t>(di.width_byte)*8);
                 LSB.update(RoB.getLsb(tag));
@@ -209,6 +220,7 @@ inline void ReservationStation::flush()
     for(int i=0;i<kRsSize;i++)
     {
         t[i].busy=0;
+        t[i].mem_count=0;
         t[i].qj=-1,t[i].qk=-1;
         t[i].rob_tag=-1;
     }

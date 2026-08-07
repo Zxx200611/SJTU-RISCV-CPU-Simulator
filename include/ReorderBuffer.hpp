@@ -24,6 +24,7 @@ private:
     {
         Register<bool> busy,ready,predicted_taken,actual_taken;
     Register<u32> tag,pc,rd,value,address,lsb_entry,predicted_next,target;
+        Register<u32> mem_count;
         Register<MemWidthByte> width;
         Register<RobType> type;
 
@@ -31,6 +32,7 @@ private:
         {
             busy.tick(),ready.tick(),predicted_taken.tick(),actual_taken.tick();
             tag.tick(),pc.tick(),rd.tick(),value.tick(),address.tick(),lsb_entry.tick(),predicted_next.tick(),target.tick();
+            mem_count.tick();
             type.tick(),width.tick();
         }
     };
@@ -83,6 +85,7 @@ inline void ReorderBuffer::init()
         generation[i]=0;
         q[i].busy=0,q[i].ready=0,q[i].type=RobType::Invalid,q[i].tag=0;
         q[i].pc=0,q[i].rd=0,q[i].value=0,q[i].address=0,q[i].lsb_entry=0;
+        q[i].mem_count=0;
         q[i].predicted_next=0,q[i].predicted_taken=0,q[i].actual_taken=0,q[i].target=0;
     }
     tick();
@@ -97,6 +100,7 @@ inline u32 ReorderBuffer::push(RobType type,u32 rd,u32 pc,u32 predicted_next,
     u32 tag=makeTag(i);
     q[i].tag=tag,q[i].type=type,q[i].rd=rd,q[i].pc=pc;
     q[i].value=0,q[i].address=0,q[i].lsb_entry=lsb_entry;
+    q[i].mem_count=0;
     q[i].predicted_next=predicted_next,q[i].predicted_taken=predicted_taken;
     q[i].target=target,q[i].width=width,q[i].ready=(type==RobType::Halt),q[i].busy=1;
     if(type==RobType::Reg||type==RobType::Jalr) ARF.writeTag(rd,static_cast<i64>(tag));
@@ -146,6 +150,11 @@ inline void ReorderBuffer::commit()
             break;
         case RobType::Store:
             if(!LSB.is_head(q[i].lsb_entry)) return;
+            if(q[i].mem_count+1<kDataMemoryLatency)
+            {
+                q[i].mem_count=q[i].mem_count+1;
+                return;
+            }
             DM.store(q[i].address,q[i].value,static_cast<size_t>(static_cast<MemWidthByte>(q[i].width)));
             LSB.update(q[i].lsb_entry);
             break;
@@ -168,6 +177,7 @@ inline void ReorderBuffer::commit()
         default: return;
     }
     q[i].busy=0,q[i].ready=0,q[i].type=RobType::Invalid;
+    q[i].mem_count=0;
     generation[i]++;
 
     head=(head+1)%kRobSize;
@@ -197,6 +207,7 @@ inline void ReorderBuffer::flush()
     {
         q[i].busy=0,q[i].ready=0;
         q[i].type=RobType::Invalid;
+        q[i].mem_count=0;
         generation[i]++;
     }
     need_flush=0;
