@@ -183,7 +183,6 @@ inline void ReservationStation::run()
         {
             if(di.data_type==DataType::RegImm)
             {
-                // Start the three-pass latency only once this load reaches the LSB head.
                 if(!LSB.is_head(RoB.getLsb(tag))) continue;
                 t[i].vj=ALU.calc(AluOp::Add,t[i].vj,di.imm);
                 di.data_type=DataType::Imm;

@@ -70,8 +70,6 @@ inline void queueFlush(u32 recovery_pc)
 }
 void applyCycle();
 
-// Results that cross module boundaries are collected during a cycle and
-// applied at one explicit boundary, so run() order cannot change visibility.
 constexpr int kRegSize=32;
 constexpr int kRsSize=32;
 constexpr int kRobSize=16;
