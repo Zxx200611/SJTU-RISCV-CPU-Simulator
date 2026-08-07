@@ -32,6 +32,7 @@ public:
     bool full() const;
     void insert(const DecodedInstruction&,i64);
     void update(i64,u32);
+    void applyUpdate(i64,u32);
     void run();
     void tick();
     void setFlush();
@@ -108,10 +109,14 @@ inline void ReservationStation::insert(const DecodedInstruction &di,i64 tag)
 }
 inline void ReservationStation::update(i64 tag,u32 value)
 {
+    queueBroadcast(tag,value);
+}
+inline void ReservationStation::applyUpdate(i64 tag,u32 value)
+{
     for(int i=0;i<kRsSize;i++) if(t[i].busy||t[i].busy.getNext())
     {
-        if(t[i].qj==tag||t[i].qj.getNext()==tag){t[i].vj.setVal(value);t[i].vj=value;t[i].qj.setVal(-1);t[i].qj=-1;}
-        if(t[i].qk==tag||t[i].qk.getNext()==tag){t[i].vk.setVal(value);t[i].vk=value;t[i].qk.setVal(-1);t[i].qk=-1;}
+        if(t[i].qj==tag||t[i].qj.getNext()==tag){t[i].vj=value;t[i].qj=-1;}
+        if(t[i].qk==tag||t[i].qk.getNext()==tag){t[i].vk=value;t[i].qk=-1;}
     }
 }
 inline void ReservationStation::run()

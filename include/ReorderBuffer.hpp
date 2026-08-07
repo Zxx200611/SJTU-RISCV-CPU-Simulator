@@ -56,6 +56,9 @@ public:
     void update(u32,u32);
     void updateStore(u32,u32,u32);
     void updateBranch(u32,bool);
+    void applyUpdate(u32,u32);
+    void applyUpdateStore(u32,u32,u32);
+    void applyUpdateBranch(u32,bool);
     u32 getVal(u32) const;
     u32 getLsb(u32) const;
     void run();
@@ -64,6 +67,7 @@ public:
     void setFlush();
     void flush();
     void flushAll(u32 recovery_pc);
+    void applyFlushAll(u32 recovery_pc);
     bool isHalt() const;
 };
 
@@ -110,13 +114,21 @@ inline u32 ReorderBuffer::push(RobType type,u32 rd,u32 pc,u32 predicted_next,
 
 inline void ReorderBuffer::update(u32 tag,u32 value)
 {
+    queueRobUpdate(RobUpdateType::Value,tag,value);
+}
+inline void ReorderBuffer::applyUpdate(u32 tag,u32 value)
+{
     if(!alive(tag)) return;
 
     int i=slot(tag);
     q[i].value=value,q[i].ready=1;
-    RS.update(static_cast<i64>(tag),value);
+    queueBroadcast(static_cast<i64>(tag),value);
 }
 inline void ReorderBuffer::updateStore(u32 tag,u32 address,u32 value)
+{
+    queueRobUpdate(RobUpdateType::Store,tag,value,address);
+}
+inline void ReorderBuffer::applyUpdateStore(u32 tag,u32 address,u32 value)
 {
     if(!alive(tag))return;
 
@@ -125,6 +137,10 @@ inline void ReorderBuffer::updateStore(u32 tag,u32 address,u32 value)
     q[i].ready=1;
 }
 inline void ReorderBuffer::updateBranch(u32 tag,bool taken)
+{
+    queueRobUpdate(RobUpdateType::Branch,tag,taken);
+}
+inline void ReorderBuffer::applyUpdateBranch(u32 tag,bool taken)
 {
     if(!alive(tag))return;
 
@@ -146,7 +162,7 @@ inline void ReorderBuffer::commit()
     {
         case RobType::Reg: 
             ARF.writeReg(q[i].rd,q[i].value,static_cast<i64>(tag));
-            RS.update(static_cast<i64>(tag),q[i].value);
+            queueBroadcast(static_cast<i64>(tag),q[i].value);
             break;
         case RobType::Store:
             if(!LSB.is_head(q[i].lsb_entry)) return;
@@ -155,19 +171,18 @@ inline void ReorderBuffer::commit()
                 q[i].mem_count=q[i].mem_count+1;
                 return;
             }
-            DM.store(q[i].address,q[i].value,static_cast<size_t>(static_cast<MemWidthByte>(q[i].width)));
-            LSB.update(q[i].lsb_entry);
+            queueStore(q[i].address,q[i].value,static_cast<u32>(static_cast<MemWidthByte>(q[i].width)),q[i].lsb_entry);
             break;
         case RobType::Branch:
         {
             bool actual=q[i].actual_taken,predicted=q[i].predicted_taken;
-            BP.update(actual);
+            queuePredictorUpdate(actual);
             if(actual!=predicted) flush=true,recovery=actual?q[i].target:q[i].pc+4;
             break;
         }
         case RobType::Jalr:
             ARF.writeReg(q[i].rd,q[i].pc+4,static_cast<i64>(tag));
-            RS.update(static_cast<i64>(tag),q[i].pc+4);
+            queueBroadcast(static_cast<i64>(tag),q[i].pc+4);
             flush=true,recovery=q[i].value;
             break;
         case RobType::Halt:
@@ -213,6 +228,10 @@ inline void ReorderBuffer::flush()
     need_flush=0;
 }
 inline void ReorderBuffer::flushAll(u32 recovery_pc)
+{
+    queueFlush(recovery_pc);
+}
+inline void ReorderBuffer::applyFlushAll(u32 recovery_pc)
 {
     IQ.updatePc(recovery_pc);
     IQ.flush();

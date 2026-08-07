@@ -15,6 +15,10 @@ public:
     inline bool predict(){return state>=2;}
     inline void update(bool taken)
     {
+        queuePredictorUpdate(taken);
+    }
+    inline void applyUpdate(bool taken)
+    {
         if(taken&&state<3) state++;
         if(!taken&&state>0) state--;
     }

@@ -17,6 +17,7 @@ public:
     MemoryInner()=default;
     inline void init()
     {
+        data.clear();
         std::string s;
         u32 cur=0;
         while(std::cin>>s)
